@@ -16,8 +16,7 @@ pipeline {
         stage('Analisis SAST (Bandit)') {
             steps {
                 bat '''
-                    python -m pip install --quiet bandit
-                    bandit -r app.py -f txt -o bandit-report.txt || exit 0
+                    docker run --rm -v "%WORKSPACE%:/src" -w /src python:3.11-slim sh -c "pip install --quiet bandit && bandit -r app.py -f txt -o bandit-report.txt || true"
                     type bandit-report.txt
                 '''
             }
@@ -34,9 +33,9 @@ pipeline {
                 bat '''
                     docker rm -f %CONTAINER_NAME% || exit 0
                     docker run -d --name %CONTAINER_NAME% -p 5000:5000 -e DEBUG_METRICS=1 %IMAGE_NAME%:latest
-                    timeout /t 5 /nobreak > nul
-                    curl -f http://localhost:5000/health
                 '''
+                sleep 6
+                bat "curl -f http://localhost:5000/health"
             }
         }
 
